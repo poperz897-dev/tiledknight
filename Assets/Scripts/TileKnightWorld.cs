@@ -230,27 +230,52 @@ public sealed class TileKnightWorld : MonoBehaviour
         // Four white top strips leave a clear white tile outline.
         buffer.Quad(1,
             new Vector3(x, topY, z),
-            new Vector3(x + line, topY, z),
+            new Vector3(x, topY, z + size),
             new Vector3(x + line, topY, z + size),
-            new Vector3(x, topY, z + size));
+            new Vector3(x + line, topY, z));
 
         buffer.Quad(1,
             new Vector3(x + size - line, topY, z),
-            new Vector3(x + size, topY, z),
+            new Vector3(x + size - line, topY, z + size),
             new Vector3(x + size, topY, z + size),
-            new Vector3(x + size - line, topY, z + size));
+            new Vector3(x + size, topY, z));
 
         buffer.Quad(1,
             new Vector3(left, topY, z),
-            new Vector3(right, topY, z),
+            new Vector3(left, topY, z + line),
             new Vector3(right, topY, z + line),
-            new Vector3(left, topY, z + line));
+            new Vector3(right, topY, z));
 
         buffer.Quad(1,
             new Vector3(left, topY, z + size - line),
-            new Vector3(right, topY, z + size - line),
+            new Vector3(left, topY, z + size),
             new Vector3(right, topY, z + size),
-            new Vector3(left, topY, z + size));
+            new Vector3(right, topY, z + size - line));
+
+        // White outer sides make the raised tile edge visible in profile.
+        buffer.Quad(1,
+            new Vector3(x, topY, z),
+            new Vector3(x + size, topY, z),
+            new Vector3(x + size, baseY, z),
+            new Vector3(x, baseY, z));
+
+        buffer.Quad(1,
+            new Vector3(x + size, topY, z + size),
+            new Vector3(x, topY, z + size),
+            new Vector3(x, baseY, z + size),
+            new Vector3(x + size, baseY, z + size));
+
+        buffer.Quad(1,
+            new Vector3(x, topY, z + size),
+            new Vector3(x, topY, z),
+            new Vector3(x, baseY, z),
+            new Vector3(x, baseY, z + size));
+
+        buffer.Quad(1,
+            new Vector3(x + size, topY, z),
+            new Vector3(x + size, topY, z + size),
+            new Vector3(x + size, baseY, z + size),
+            new Vector3(x + size, baseY, z));
 
         // Raised green top, inset only enough to preserve the white tile edge.
         buffer.Quad(2,
@@ -262,28 +287,28 @@ public sealed class TileKnightWorld : MonoBehaviour
         // Green sides connect the paint surface to the original tile top:
         // the paint is a 0.2-tile raised layer, not a floating plane.
         buffer.Quad(2,
-            new Vector3(left, topY, front),
             new Vector3(left, topY, back),
-            new Vector3(left, baseY, back),
+            new Vector3(left, topY, front),
+            new Vector3(left, baseY, front),
+            new Vector3(left, baseY, back));
+
+        buffer.Quad(2,
+            new Vector3(right, topY, front),
+            new Vector3(right, topY, back),
+            new Vector3(right, baseY, back),
+            new Vector3(right, baseY, front));
+
+        buffer.Quad(2,
+            new Vector3(left, topY, front),
+            new Vector3(right, topY, front),
+            new Vector3(right, baseY, front),
             new Vector3(left, baseY, front));
 
         buffer.Quad(2,
             new Vector3(right, topY, back),
-            new Vector3(right, topY, front),
-            new Vector3(right, baseY, front),
-            new Vector3(right, baseY, back));
-
-        buffer.Quad(2,
-            new Vector3(right, topY, front),
-            new Vector3(left, topY, front),
-            new Vector3(left, baseY, front),
-            new Vector3(right, baseY, front));
-
-        buffer.Quad(2,
             new Vector3(left, topY, back),
-            new Vector3(right, topY, back),
-            new Vector3(right, baseY, back),
-            new Vector3(left, baseY, back));
+            new Vector3(left, baseY, back),
+            new Vector3(right, baseY, back));
     }
 
     private static void AddWallOutline(
