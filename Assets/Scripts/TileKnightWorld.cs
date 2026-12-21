@@ -149,7 +149,15 @@ public sealed class TileKnightWorld : MonoBehaviour
                     new Vector3(x + tileSize, baseY, z + tileSize),
                     new Vector3(x + tileSize, baseY, z));
 
-                AddRaisedPaintCap(buffer, x, z, baseY, topY, tileSize, line);
+                bool positiveXExposed = DepthAtOrOutside(gridX + 1, gridZ) > depth;
+                bool negativeXExposed = DepthAtOrOutside(gridX - 1, gridZ) > depth;
+                bool positiveZExposed = DepthAtOrOutside(gridX, gridZ + 1) > depth;
+                bool negativeZExposed = DepthAtOrOutside(gridX, gridZ - 1) > depth;
+
+                AddRaisedPaintCap(
+                    buffer, x, z, baseY, topY, tileSize, line,
+                    positiveXExposed, negativeXExposed,
+                    positiveZExposed, negativeZExposed);
 
                 // The exposed sides are the same one-tile-high depth faces
                 // used by the original floor. Outside the map is MAX_DEPTH+1.
@@ -230,7 +238,9 @@ public sealed class TileKnightWorld : MonoBehaviour
 
     private static void AddRaisedPaintCap(
         MeshBuffer buffer, float x, float z, float baseY, float topY,
-        float size, float line)
+        float size, float line,
+        bool positiveXExposed, bool negativeXExposed,
+        bool positiveZExposed, bool negativeZExposed)
     {
         float left = x + line;
         float right = x + size - line;
@@ -262,30 +272,35 @@ public sealed class TileKnightWorld : MonoBehaviour
             new Vector3(right, topY, z + size),
             new Vector3(right, topY, z + size - line));
 
-        // White outer sides make the raised tile edge visible in profile.
-        buffer.Quad(1,
-            new Vector3(x, topY, z),
-            new Vector3(x + size, topY, z),
-            new Vector3(x + size, baseY, z),
-            new Vector3(x, baseY, z));
+        // Only draw the raised outer side where this tile borders a lower tile.
+        // Equal-height neighbours share a clean outline without coplanar faces.
+        if (negativeZExposed)
+            buffer.Quad(1,
+                new Vector3(x, topY, z),
+                new Vector3(x + size, topY, z),
+                new Vector3(x + size, baseY, z),
+                new Vector3(x, baseY, z));
 
-        buffer.Quad(1,
-            new Vector3(x + size, topY, z + size),
-            new Vector3(x, topY, z + size),
-            new Vector3(x, baseY, z + size),
-            new Vector3(x + size, baseY, z + size));
+        if (positiveZExposed)
+            buffer.Quad(1,
+                new Vector3(x + size, topY, z + size),
+                new Vector3(x, topY, z + size),
+                new Vector3(x, baseY, z + size),
+                new Vector3(x + size, baseY, z + size));
 
-        buffer.Quad(1,
-            new Vector3(x, topY, z + size),
-            new Vector3(x, topY, z),
-            new Vector3(x, baseY, z),
-            new Vector3(x, baseY, z + size));
+        if (negativeXExposed)
+            buffer.Quad(1,
+                new Vector3(x, topY, z + size),
+                new Vector3(x, topY, z),
+                new Vector3(x, baseY, z),
+                new Vector3(x, baseY, z + size));
 
-        buffer.Quad(1,
-            new Vector3(x + size, topY, z),
-            new Vector3(x + size, topY, z + size),
-            new Vector3(x + size, baseY, z + size),
-            new Vector3(x + size, baseY, z));
+        if (positiveXExposed)
+            buffer.Quad(1,
+                new Vector3(x + size, topY, z),
+                new Vector3(x + size, topY, z + size),
+                new Vector3(x + size, baseY, z + size),
+                new Vector3(x + size, baseY, z));
 
         // Raised green top, inset only enough to preserve the white tile edge.
         buffer.Quad(2,
