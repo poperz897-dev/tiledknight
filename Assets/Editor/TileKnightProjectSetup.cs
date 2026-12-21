@@ -43,6 +43,8 @@ internal static class TileKnightProjectSetup
         world.useReferenceDepth = true;
         world.maxDepth = 3;
         world.seed = 7;
+        world.referenceStartX = -32;
+        world.referenceStartZ = -19;
         world.paintHeight = 0.2f;
         world.outlineWidth = 0.035f;
         world.paintColor = new Color(190f / 255f, 214f / 255f, 120f / 255f, 1f);
@@ -63,7 +65,7 @@ internal static class TileKnightProjectSetup
         camera.allowMSAA = false;
 
         const float pitchDegrees = 44f;
-        const float cameraDistance = 36f;
+        const float cameraDistance = 48f;
         float pitchRadians = pitchDegrees * Mathf.Deg2Rad;
         cameraObject.transform.position = new Vector3(
             0f,
