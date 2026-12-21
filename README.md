@@ -23,7 +23,7 @@ There are no third-party packages to install, no menus, no HUD, and no setup ste
 
 ## Keep it easy to change
 
-Select **TileKnight World** in the Hierarchy. Its Inspector exposes the grid width and height, tile size, maximum depth, depth seed, green colour, paint height, and outline thickness.
+Select **TileKnight World** in the Hierarchy. Its Inspector exposes the grid width and height, tile size, maximum depth, depth seed, source-region X/Z, green colour, paint height, and outline thickness.
 
 After changing a setting, click **Rebuild Floor** in that same Inspector. The generated mesh and materials are stored under `Assets/Generated` and `Assets/Materials`, so the scene is not dependent on a runtime-only web or procedural preview.
 
