@@ -15,10 +15,10 @@ There are no third-party packages to install, no menus, no HUD, and no setup ste
 ## What is in the starter scene
 
 - A centred **20 × 20** grid.
-- Tile footprint and depth units taken from the previous TiltedKnight floor reference: **1 × 1 × 1 Unity units**, with up to **3 depth levels**.
+- Tile footprint and depth units taken from the previous TiltedKnight floor reference: **1 × 1 × 1 Unity units**, with up to **3 depth levels**. The initial 20×20 crop is taken from a varied section of the original 64×64 reference so all four depth states are represented.
 - Black tile faces and white outlines.
 - A separate green surface over each tile, raised by **0.2 tile heights**.
-- The lightest explicit green ground colour from the previous project's painted-ground controls: **#67A866**.
+- The brightest explicit green pigment used by the previous forest-ground painter: **RGB(190, 214, 120) / #BED678**.
 - The reference camera settings: **44° pitch** and **22° field of view**.
 
 ## Keep it easy to change
