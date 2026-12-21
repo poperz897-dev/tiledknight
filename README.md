@@ -4,10 +4,10 @@ A clean, native Unity starter project. This is **not** a browser game or an HTML
 
 ## Open it
 
-1. Install **Unity 6.7 LTS (6000.7.0f1)** in Unity Hub.
-2. Clone this repository.
-3. In Unity Hub, choose **Add → Add project from disk** and select the cloned `tiledknight` folder.
-4. Let Unity finish importing. On the first open, the project creates and opens `Assets/Scenes/Main.unity` automatically.
+1. On this GitHub page, click **Code → Download ZIP**, then extract the ZIP.
+2. Install **Unity 6.7 LTS (6000.7.0f1)** in Unity Hub.
+3. In Unity Hub, choose **Add → Add project from disk** and select the extracted `tiledknight` folder.
+4. Open the project and let Unity finish importing. On the first open, it creates and opens `Assets/Scenes/Main.unity` automatically.
 5. Press **Play**.
 
 There are no third-party packages to install, no menus, no HUD, and no setup steps inside the game.
@@ -19,7 +19,7 @@ There are no third-party packages to install, no menus, no HUD, and no setup ste
 - Black tile faces and white outlines.
 - A separate green surface over each tile, raised by **0.2 tile heights**.
 - The brightest explicit green pigment used by the previous forest-ground painter: **RGB(190, 214, 120) / #BED678**.
-- The reference camera settings: **44° pitch** and **22° field of view**.
+- The reference camera angle and lens: **44° pitch** and **22° vertical field of view**. The initial distance is set to frame the complete 20×20 area.
 
 ## Keep it easy to change
 
