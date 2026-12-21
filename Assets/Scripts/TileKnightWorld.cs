@@ -31,7 +31,7 @@ public sealed class TileKnightWorld : MonoBehaviour
     [Header("Raised green paint")]
     [Range(0f, 0.5f)] public float paintHeight = 0.2f;
     [Range(0.005f, 0.12f)] public float outlineWidth = 0.035f;
-    public Color paintColor = new Color(103f / 255f, 168f / 255f, 102f / 255f, 1f);
+    public Color paintColor = new Color(190f / 255f, 214f / 255f, 120f / 255f, 1f);
 
     [Header("Black and white tile palette")]
     public Color tileColor = Color.black;
