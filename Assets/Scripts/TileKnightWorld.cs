@@ -167,42 +167,49 @@ public sealed class TileKnightWorld : MonoBehaviour
                     if (neighbourDepth <= depth)
                         continue;
 
-                    float bottomY = -neighbourDepth * tileSize + paintHeight * tileSize;
-                    Vector3 a, b, c, d;
+                    // The original floor draws one vertical face per depth step.
+                    // Keep the 1-unit segments separate so each level retains
+                    // its own white edge lines instead of becoming one tall wall.
+                    for (int level = depth; level < neighbourDepth; level++)
+                    {
+                        float wallTopY = -level * tileSize;
+                        float wallBottomY = -(level + 1) * tileSize;
+                        Vector3 a, b, c, d;
 
-                    // a,b are the top edge; c,d are the bottom edge.
-                    // Winding is outward-facing on each of the four sides.
-                    if (side == 0) // +X
-                    {
-                        a = new Vector3(x + tileSize, topY, z);
-                        b = new Vector3(x + tileSize, topY, z + tileSize);
-                        c = new Vector3(x + tileSize, bottomY, z + tileSize);
-                        d = new Vector3(x + tileSize, bottomY, z);
-                    }
-                    else if (side == 1) // -X
-                    {
-                        a = new Vector3(x, topY, z + tileSize);
-                        b = new Vector3(x, topY, z);
-                        c = new Vector3(x, bottomY, z);
-                        d = new Vector3(x, bottomY, z + tileSize);
-                    }
-                    else if (side == 2) // +Z
-                    {
-                        a = new Vector3(x + tileSize, topY, z + tileSize);
-                        b = new Vector3(x, topY, z + tileSize);
-                        c = new Vector3(x, bottomY, z + tileSize);
-                        d = new Vector3(x + tileSize, bottomY, z + tileSize);
-                    }
-                    else // -Z
-                    {
-                        a = new Vector3(x, topY, z);
-                        b = new Vector3(x + tileSize, topY, z);
-                        c = new Vector3(x + tileSize, bottomY, z);
-                        d = new Vector3(x, bottomY, z);
-                    }
+                        // a,b are the top edge; c,d are the bottom edge.
+                        // Winding is outward-facing on each of the four sides.
+                        if (side == 0) // +X
+                        {
+                            a = new Vector3(x + tileSize, wallTopY, z);
+                            b = new Vector3(x + tileSize, wallTopY, z + tileSize);
+                            c = new Vector3(x + tileSize, wallBottomY, z + tileSize);
+                            d = new Vector3(x + tileSize, wallBottomY, z);
+                        }
+                        else if (side == 1) // -X
+                        {
+                            a = new Vector3(x, wallTopY, z + tileSize);
+                            b = new Vector3(x, wallTopY, z);
+                            c = new Vector3(x, wallBottomY, z);
+                            d = new Vector3(x, wallBottomY, z + tileSize);
+                        }
+                        else if (side == 2) // +Z
+                        {
+                            a = new Vector3(x + tileSize, wallTopY, z + tileSize);
+                            b = new Vector3(x, wallTopY, z + tileSize);
+                            c = new Vector3(x, wallBottomY, z + tileSize);
+                            d = new Vector3(x + tileSize, wallBottomY, z + tileSize);
+                        }
+                        else // -Z
+                        {
+                            a = new Vector3(x, wallTopY, z);
+                            b = new Vector3(x + tileSize, wallTopY, z);
+                            c = new Vector3(x + tileSize, wallBottomY, z);
+                            d = new Vector3(x, wallBottomY, z);
+                        }
 
-                    buffer.Quad(0, a, b, c, d);
-                    AddWallOutline(buffer, a, b, c, d, line);
+                        buffer.Quad(0, a, b, c, d);
+                        AddWallOutline(buffer, a, b, c, d, line);
+                    }
                 }
             }
         }
