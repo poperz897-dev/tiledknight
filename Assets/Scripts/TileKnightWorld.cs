@@ -24,6 +24,9 @@ public sealed class TileKnightWorld : MonoBehaviour
     public bool useReferenceDepth = true;
     [Range(0, 3)] public int maxDepth = 3;
     public int seed = 7;
+    [Tooltip("Top-left source coordinate of the 20x20 region sampled from the old 64x64 floor.")]
+    public int referenceStartX = -32;
+    public int referenceStartZ = -19;
 
     [Header("Raised green paint")]
     [Range(0f, 0.5f)] public float paintHeight = 0.2f;
@@ -360,20 +363,25 @@ public sealed class TileKnightWorld : MonoBehaviour
         if (!useReferenceDepth || maxDepth == 0)
             return 0;
 
-        if (x >= -13 && x < 15 && z >= -5 && z < 20)
+        // The generated grid stays centred at the origin. These coordinates
+        // select which 20x20 slice of the old 64x64 depth field is sampled.
+        int sourceX = referenceStartX + x + width / 2;
+        int sourceZ = referenceStartZ + z + height / 2;
+
+        if (sourceX >= -13 && sourceX < 15 && sourceZ >= -5 && sourceZ < 20)
             return 0;
 
-        if (Mathf.Sqrt(x * x + z * z) < 7f)
+        if (Mathf.Sqrt(sourceX * sourceX + sourceZ * sourceZ) < 7f)
             return 0;
 
         const float noiseScale = 0.07f;
         const float pitAmount = 0.5f;
 
         float noise =
-            0.8f * ValueNoise(x * noiseScale, z * noiseScale, seed) +
+            0.8f * ValueNoise(sourceX * noiseScale, sourceZ * noiseScale, seed) +
             0.2f * ValueNoise(
-                x * noiseScale * 2.3f + 17.3f,
-                z * noiseScale * 2.3f - 9.1f,
+                sourceX * noiseScale * 2.3f + 17.3f,
+                sourceZ * noiseScale * 2.3f - 9.1f,
                 seed + 1);
 
         float threshold = 0.80f - 0.22f * pitAmount;
