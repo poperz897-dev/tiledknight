@@ -45,7 +45,7 @@ internal static class TileKnightProjectSetup
         world.seed = 7;
         world.paintHeight = 0.2f;
         world.outlineWidth = 0.035f;
-        world.paintColor = new Color(103f / 255f, 168f / 255f, 102f / 255f, 1f);
+        world.paintColor = new Color(190f / 255f, 214f / 255f, 120f / 255f, 1f);
         world.tileColor = Color.black;
         world.outlineColor = Color.white;
         world.RebuildWorld();
