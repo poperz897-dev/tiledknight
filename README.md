@@ -25,6 +25,7 @@ A 20 x 20 tile map, two tiles deep, with a green paint layer on top.
 | Tile | 1 x 1 x 1 Unity units |
 | Map | 20 x 20 tiles, 2 layers deep |
 | Paint | 0.1 thick, colour #93A868 |
+| Grass blades | colour #688344, part of the paint (hidden with P) |
 | Top layer with paint | 1.1 |
 | Camera | 44 degree pitch, 22 degree field of view (as TiltedKnight) |
 

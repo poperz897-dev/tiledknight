@@ -17,8 +17,8 @@ public sealed class TileKnightWorld : MonoBehaviour
 
     bool menuOpen = true;
     float zoom = 1f;
-    GameObject tiles, paint;
-    Material material, tileMaterial;
+    GameObject tiles, paint, blades;
+    Material material, tileMaterial, bladeMaterial;
 
     // Press Play in any scene, even an empty one, and the map is there.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -55,6 +55,14 @@ public sealed class TileKnightWorld : MonoBehaviour
             cameraObject.tag = "MainCamera";
             cameraObject.AddComponent<Camera>();
         }
+        Shader bladeShader = Resources.Load<Shader>("TileBlades");
+        bladeMaterial = new Material(bladeShader)
+        {
+            hideFlags = HideFlags.HideAndDontSave,
+            mainTexture = Resources.Load<Texture2D>("grass_blades")
+        };
+        blades = CreatePart("Grass Blades", TileKnightBlades.Tufts());
+        blades.GetComponent<MeshRenderer>().sharedMaterial = bladeMaterial;
         Apply();
     }
 
@@ -62,6 +70,8 @@ public sealed class TileKnightWorld : MonoBehaviour
     {
         DestroyPart(tiles);
         DestroyPart(paint);
+        DestroyPart(blades);
+        if (bladeMaterial != null) Remove(bladeMaterial);
         if (material != null) Remove(material);
         if (tileMaterial != null) Remove(tileMaterial);
     }
@@ -110,6 +120,8 @@ public sealed class TileKnightWorld : MonoBehaviour
     void Apply()
     {
         if (paint != null) paint.SetActive(showPaint);
+        // The blades are part of the paint.
+        if (blades != null) blades.SetActive(showPaint);
 
         Camera view = Camera.main;
         if (view == null) return;
