@@ -5,7 +5,7 @@ A clean, native Unity starter project. This is **not** a browser game or an HTML
 ## Open it
 
 1. On this GitHub page, click **Code → Download ZIP**, then extract the ZIP.
-2. Install **Unity 6.7 LTS (6000.7.0f1)** in Unity Hub.
+2. Install **Unity 2022.3 LTS (2022.3.76f1)** in Unity Hub.
 3. In Unity Hub, choose **Add → Add project from disk** and select the extracted `tiledknight` folder.
 4. Open the project and let Unity finish importing. On the first open, it creates and opens `Assets/Scenes/Main.unity` automatically.
 5. Press **Play**.
