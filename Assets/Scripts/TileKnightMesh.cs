@@ -29,7 +29,7 @@ public static class TileKnightMesh
     const float PaintSideShade = 0.78f;
 
     // Colour points per tile side; more gives smoother colour patches.
-    const int PaintSteps = 4;
+    const int PaintSteps = 2;
 
     public sealed class Data
     {
@@ -148,10 +148,20 @@ public static class TileKnightMesh
             ((AtlasCells - 1 - row) * CellPx + Gutter + v * ArtPx) / (AtlasCells * CellPx));
     }
 
+    // The colour drift alone, without the clump shading. Depends only on position.
+    public static Color32 PatchColour(float x, float z)
+    {
+        float size = TileKnightSettings.PatchSize;
+        double n = 0.7 * ValueNoise(x / size, z / size, Seed + 101)
+                 + 0.3 * ValueNoise(x / size * 2.6, z / size * 2.6, Seed + 102);
+        float t = Mathf.Clamp((float)(n - 0.5) * 3f, -1f, 1f);
+        Color32 target = t < 0f ? TileKnightSettings.DarkGreen : TileKnightSettings.LightGreen;
+        return Color32.Lerp(TileKnightSettings.Green, target, Mathf.Abs(t));
+    }
+
     public static Data Paint()
     {
         Data data = new Data();
-        List<Vector2> shade = TileKnightBlades.ClumpPositions();
         int across = Width * PaintSteps, along = Length * PaintSteps;
         float left = -(Width / 2) * TileSize, near = -(Length / 2) * TileSize;
         float step = TileSize / PaintSteps, y = PaintThickness;
@@ -159,7 +169,7 @@ public static class TileKnightMesh
         Color32[,] colour = new Color32[across + 1, along + 1];
         for (int i = 0; i <= across; i++)
         for (int j = 0; j <= along; j++)
-            colour[i, j] = PaintColour(left + i * step, near + j * step, shade);
+            colour[i, j] = PatchColour(left + i * step, near + j * step);
 
         for (int i = 0; i < across; i++)
         for (int j = 0; j < along; j++)
@@ -185,29 +195,6 @@ public static class TileKnightMesh
         data.Quad(new Vector3(ax, PaintThickness, az), new Vector3(bx, PaintThickness, bz),
                   new Vector3(bx, 0f, bz), new Vector3(ax, 0f, az), a);
         data.Recolour(a, b, b, a);
-    }
-
-    // The colour drift alone, without the clump shading. Depends only on position.
-    public static Color32 PatchColour(float x, float z)
-    {
-        float size = TileKnightSettings.PatchSize;
-        double n = 0.7 * ValueNoise(x / size, z / size, Seed + 101)
-                 + 0.3 * ValueNoise(x / size * 2.6, z / size * 2.6, Seed + 102);
-        float t = Mathf.Clamp((float)(n - 0.5) * 3f, -1f, 1f);
-        Color32 target = t < 0f ? TileKnightSettings.DarkGreen : TileKnightSettings.LightGreen;
-        return Color32.Lerp(TileKnightSettings.Green, target, Mathf.Abs(t));
-    }
-
-    static Color32 PaintColour(float x, float z, List<Vector2> clumps)
-    {
-        float darkest = 0f, radius = TileKnightSettings.ShadeRadius;
-        foreach (Vector2 clump in clumps)
-        {
-            float dx = x - clump.x, dz = (z - clump.y) * 1.6f; // flatter than wide
-            float closeness = 1f - (dx * dx + dz * dz) / (radius * radius);
-            if (closeness > darkest) darkest = closeness;
-        }
-        return Shade(PatchColour(x, z), 1f - darkest * TileKnightSettings.ShadeStrength);
     }
 
     static void Top(Data data, int x, int z, float y, Color32 colour, int cell = -1)

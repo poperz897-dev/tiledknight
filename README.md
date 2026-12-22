@@ -1,6 +1,6 @@
 # TiledKnight (Unity)
 
-A 20 x 20 tile map, two tiles deep, with a green paint layer on top.
+A 100 x 100 tile map, two tiles deep, with a green paint layer on top.
 
 ## Open it
 
@@ -23,17 +23,17 @@ A 20 x 20 tile map, two tiles deep, with a green paint layer on top.
 | Thing | Value |
 |---|---|
 | Tile | 1 x 1 x 1 Unity units |
-| Map | 20 x 20 tiles, 2 layers deep |
+| Map | 100 x 100 tiles, 2 layers deep |
 | Paint | 0.1 thick, colour #93A868 |
-| Grass | solid blade tufts without outlines, part of the paint (hidden with P) |
+| Grass | cropped sprites, placed flat on the paint; off until `PlaceGrass` is true |
 | Top layer with paint | 1.1 |
 | Camera | 44 degree pitch, 22 degree field of view (as TiltedKnight) |
 
 Under the paint are TiltedKnight's square stone tiles in greyscale. The paint itself has no outlines.
 The camera distance is chosen so the whole map fits the window.
 
-## Making the map bigger
+## Grass
 
-Edit `Assets/Scripts/TileKnightSettings.cs`: raise `Width` and `Length`. The colour patches, shading and
-grass are worked out from position and `Seed`, so the existing 20 x 20 stays as it was.
-The same file holds the colours, patch size, shading and grass density.
+Set `PlaceGrass = true` in `Assets/Scripts/TileKnightSettings.cs` to scatter the sprites. They never overlap,
+and `MaxGrass`, `MaxGrassCover` and `GrassGap` limit how many there are. The same `Seed` gives the same layout;
+changing the map size gives a new grass layout, while the paint colours stay where they were.

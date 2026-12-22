@@ -57,8 +57,12 @@ public sealed class TileKnightWorld : MonoBehaviour
         }
         Shader bladeShader = Resources.Load<Shader>("TileBlades");
         bladeMaterial = new Material(bladeShader) { hideFlags = HideFlags.HideAndDontSave };
-        blades = CreatePart("Grass Blades", TileKnightBlades.Tufts());
-        blades.GetComponent<MeshRenderer>().sharedMaterial = bladeMaterial;
+        bladeMaterial.mainTexture = Resources.Load<Texture2D>("grass_atlas");
+        if (TileKnightSettings.PlaceGrass)
+        {
+            blades = CreatePart("Grass", TileKnightGrass.Mesh());
+            blades.GetComponent<MeshRenderer>().sharedMaterial = bladeMaterial;
+        }
         Apply();
     }
 
@@ -118,7 +122,7 @@ public sealed class TileKnightWorld : MonoBehaviour
     void Apply()
     {
         if (paint != null) paint.SetActive(showPaint);
-        // The blades are part of the paint.
+        // The grass is part of the paint.
         if (blades != null) blades.SetActive(showPaint);
 
         Camera view = Camera.main;
@@ -128,7 +132,7 @@ public sealed class TileKnightWorld : MonoBehaviour
         view.clearFlags = CameraClearFlags.SolidColor;
         view.backgroundColor = Color.black;
         view.nearClipPlane = 0.1f;
-        view.farClipPlane = 500f;
+        view.farClipPlane = 2000f;
         view.allowHDR = false;
         view.allowMSAA = true;
 
@@ -173,7 +177,7 @@ public sealed class TileKnightWorld : MonoBehaviour
             }
             else if (e.type == EventType.ScrollWheel)
             {
-                zoom = Mathf.Clamp(zoom * (1f + e.delta.y * 0.03f), 0.35f, 2f);
+                zoom = Mathf.Clamp(zoom * (1f + e.delta.y * 0.03f), 0.05f, 2f);
                 e.Use();
             }
         }
