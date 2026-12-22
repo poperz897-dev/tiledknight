@@ -1,38 +1,34 @@
-# TiledKnight — Unity
+# TiledKnight (Unity)
 
-A clean, native Unity starter project. This is **not** a browser game or an HTML wrapper.
+A 20 x 20 tile map, two tiles deep, with a green paint layer on top.
 
 ## Open it
 
-1. On this GitHub page, click **Code → Download ZIP**, then extract the ZIP.
-2. Install **Unity 2022.3 LTS (2022.3.76f1)** in Unity Hub.
-3. In Unity Hub, choose **Add → Add project from disk** and select the extracted `tiledknight` folder.
-4. Open the project and let Unity finish importing. On the first open, it creates and opens `Assets/Scenes/Main.unity` automatically.
-5. Press **Play**.
+1. Download or clone this repository.
+2. In Unity Hub choose **Add > Add project from disk** and pick the `tiledknight` folder.
+3. Open it with **Unity 2022.3.62f1**, the version TiltedKnight uses.
+4. Press **Play**.
 
-There are no third-party packages to install, no menus, no HUD, and no setup steps inside the game.
+## Controls
 
-## What is in the starter scene
+| Input | Action |
+|---|---|
+| Tab | Show or hide the menu |
+| P | Paint on / off |
+| T | Straight top-down / tilted view |
+| Mouse wheel | Zoom |
 
-- A centred **20 × 20** grid.
-- Tile footprint and depth units taken from the previous TiltedKnight floor reference: **1 × 1 × 1 Unity units**, with up to **3 depth levels**. The initial 20×20 crop is taken from a varied section of the original 64×64 reference so all four depth states are represented.
-- Black tile faces and white outlines.
-- A separate green surface over each tile, raised by **0.2 tile heights**.
-- The brightest explicit green pigment used by the previous forest-ground painter: **RGB(190, 214, 120) / #BED678**.
-- The reference camera angle and lens: **44° pitch** and **22° vertical field of view**. The initial distance is set to frame the complete 20×20 area.
+## Measurements
 
-## Keep it easy to change
+| Thing | Value |
+|---|---|
+| Tile | 1 x 1 x 1 Unity units |
+| Map | 20 x 20 tiles, 2 layers deep |
+| Paint | 0.1 thick, colour #93A868 |
+| Top layer with paint | 1.1 |
+| Camera | 44 degree pitch, 22 degree field of view (as TiltedKnight) |
 
-Select **TileKnight World** in the Hierarchy. Its Inspector exposes the grid width and height, tile size, maximum depth, depth seed, source-region X/Z, green colour, paint height, and outline thickness.
+Tiles are uncoloured greys with no outlines, so with the paint off the top reads as one smooth surface.
+The camera distance is chosen so the whole map fits the window.
 
-After changing a setting, click **Rebuild Floor** in that same Inspector. The generated mesh and materials are stored under `Assets/Generated` and `Assets/Materials`, so the scene is not dependent on a runtime-only web or procedural preview.
-
-## Project structure
-
-- `Assets/Scripts/TileKnightWorld.cs` — the floor generator and reference depth pattern.
-- `Assets/Editor/TileKnightWorldEditor.cs` — the Inspector rebuild button.
-- `Assets/Editor/TileKnightProjectSetup.cs` — creates the starter scene once on first import.
-- `Assets/Scenes/Main.unity` — created automatically on first open.
-- `Assets/Generated/` and `Assets/Materials/` — generated scene assets.
-
-The project intentionally starts with only the floor. No gameplay, decorations, menus, or unrelated systems have been added.
+Values are in `Assets/Scripts/TileKnightMesh.cs`.
