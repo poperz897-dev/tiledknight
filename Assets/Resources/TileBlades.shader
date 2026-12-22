@@ -1,4 +1,4 @@
-// Same as TileFlat, but see-through where the blade texture is empty.
+// Like TileFlat, but overlapping grass is simply drawn in order (no depth writing).
 Shader "TileKnight/Blades"
 {
     Properties { _MainTex ("Texture", 2D) = "white" {} }

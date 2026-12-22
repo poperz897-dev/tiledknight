@@ -2,50 +2,35 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Grass lying flat on the paint, using TiltedKnight's three kinds of blade art:
-/// small strokes, outlined sprigs and bushy clumps.
-/// Placement is random but repeatable; see TileKnightSettings.
+/// Grass lying flat on the paint: tufts of solid, curved, pointed blades with no
+/// outline, darker at the root and lighter at the tip. Placement is random but
+/// repeatable; see TileKnightSettings.
 /// </summary>
 public static class TileKnightBlades
 {
-    // #688344, sampled from the reference picture, and a lighter stroke for variety.
-    static readonly Color32 DarkStroke = new Color32(104, 131, 68, 255);
-    static readonly Color32 LightStroke = new Color32(178, 196, 132, 255);
-    static readonly Color32 AsDrawn = new Color32(255, 255, 255, 255);
-
-    // Resources/grass_blades.png: 8 x 4 cells of 80 px. 0-11 strokes, 12-22 sprigs, 23-28 clumps.
-    const int Columns = 8, Cell = 80;
-    const float AtlasWidth = 640f, AtlasHeight = 320f;
-    static readonly int[,] Sizes = { {19,12}, {24,20}, {45,26}, {36,22}, {29,15}, {19,11}, {29,16}, {35,18}, {16,12}, {29,22}, {26,15}, {24,13}, {35,33}, {36,19}, {34,24}, {25,18}, {40,29}, {36,29}, {31,17}, {31,26}, {30,30}, {41,23}, {41,19}, {76,65}, {63,50}, {35,34}, {37,21}, {51,41}, {28,29} };
+    static readonly Color32 Root = new Color32(112, 138, 74, 255);
+    static readonly Color32 Tip = new Color32(128, 153, 82, 255);
+    static readonly Color32 LightRoot = new Color32(150, 172, 98, 255);
+    static readonly Color32 LightTip = new Color32(177, 194, 116, 255);
+    static readonly Color32 ClumpRoot = new Color32(86, 113, 61, 255);
+    static readonly Color32 ClumpTip = new Color32(184, 204, 114, 255);
 
     struct Tuft
     {
-        public float x, z, scale;
-        public int shape;
-        public bool flip;
-        public Color32 colour;
+        public float x, z, size;
+        public int column, row, salt, blades;
+        public bool clump, light;
     }
 
     public static TileKnightMesh.Data Tufts()
     {
         List<Tuft> tufts = Clumps();
-        Scatter(tufts, TileKnightSettings.SmallSpacing, TileKnightSettings.SmallChance, 200, roll =>
-        {
-            double kind = roll(0);
-            if (kind < 0.25) return (12 + (int)(roll(1) * 11) % 11, 1.4f, AsDrawn);
-            return ((int)(roll(1) * 12) % 12, 1.5f, kind < 0.75 ? DarkStroke : LightStroke);
-        });
+        Scatter(tufts, TileKnightSettings.SmallSpacing, TileKnightSettings.SmallChance, 200, false);
 
         // Far ones first, so nearer grass is drawn over them.
         tufts.Sort((a, b) => b.z.CompareTo(a.z));
         TileKnightMesh.Data data = new TileKnightMesh.Data();
-        foreach (Tuft tuft in tufts)
-        {
-            // Tint each tuft to match the colour patch it stands on.
-            Tuft tinted = tuft;
-            tinted.colour = Tint(tuft.colour, TileKnightMesh.PatchColour(tuft.x, tuft.z));
-            Add(data, tinted);
-        }
+        foreach (Tuft tuft in tufts) Add(data, tuft);
         return data;
     }
 
@@ -60,38 +45,81 @@ public static class TileKnightBlades
     static List<Tuft> Clumps()
     {
         List<Tuft> tufts = new List<Tuft>();
-        Scatter(tufts, TileKnightSettings.ClumpSpacing, TileKnightSettings.ClumpChance, 300,
-                roll => (23 + (int)(roll(1) * 6) % 6, 1.1f, AsDrawn));
+        Scatter(tufts, TileKnightSettings.ClumpSpacing, TileKnightSettings.ClumpChance, 300, true);
         return tufts;
     }
 
     // Every square of ground decides for itself, from its position and the seed,
     // so a bigger map never reshuffles what was already there.
-    static void Scatter(List<Tuft> tufts, float spacing, float chance, int salt,
-                        System.Func<System.Func<int, double>, (int, float, Color32)> pick)
+    static void Scatter(List<Tuft> tufts, float spacing, float chance, int salt, bool clump)
     {
         const float margin = 0.7f; // keeps grass from hanging over the edge
         float minX = -(TileKnightMesh.Width / 2) + margin, maxX = minX + TileKnightMesh.Width - 2 * margin;
         float minZ = -(TileKnightMesh.Length / 2) + margin, maxZ = minZ + TileKnightMesh.Length - 2 * margin;
 
-        for (int j = Mathf.FloorToInt(minZ / spacing); j <= Mathf.FloorToInt(maxZ / spacing); j++)
-        for (int i = Mathf.FloorToInt(minX / spacing); i <= Mathf.FloorToInt(maxX / spacing); i++)
+        for (int row = Mathf.FloorToInt(minZ / spacing); row <= Mathf.FloorToInt(maxZ / spacing); row++)
+        for (int column = Mathf.FloorToInt(minX / spacing); column <= Mathf.FloorToInt(maxX / spacing); column++)
         {
-            int column = i, row = j;
-            System.Func<int, double> roll = n =>
-                TileKnightMesh.Hash(column, row, TileKnightSettings.Seed + salt + n);
+            float x = (column + Roll(column, row, salt, 0)) * spacing;
+            float z = (row + Roll(column, row, salt, 1)) * spacing;
+            if (Roll(column, row, salt, 2) > chance || x < minX || x > maxX || z < minZ || z > maxZ) continue;
 
-            float x = (i + (float)roll(2)) * spacing;
-            float z = (j + (float)roll(3)) * spacing;
-            if (roll(4) > chance || x < minX || x > maxX || z < minZ || z > maxZ) continue;
-
-            (int shape, float scale, Color32 colour) = pick(roll);
+            float pick = Roll(column, row, salt, 3);
             tufts.Add(new Tuft
             {
-                x = x, z = z, shape = shape, colour = colour,
-                scale = scale * (0.85f + 0.3f * (float)roll(5)),
-                flip = roll(6) < 0.5
+                x = x, z = z, column = column, row = row, salt = salt, clump = clump,
+                light = !clump && pick < 0.25f,
+                blades = clump ? 9 + (int)(Roll(column, row, salt, 4) * 4) : 3 + (int)(Roll(column, row, salt, 4) * 3),
+                size = 0.8f + 0.4f * Roll(column, row, salt, 5)
             });
+        }
+    }
+
+    static float Roll(int column, int row, int salt, int n)
+    {
+        return (float)TileKnightMesh.Hash(column, row, TileKnightSettings.Seed + salt + n);
+    }
+
+    static void Add(TileKnightMesh.Data data, Tuft tuft)
+    {
+        Color32 patch = TileKnightMesh.PatchColour(tuft.x, tuft.z);
+        Color32 root = Tint(tuft.clump ? ClumpRoot : tuft.light ? LightRoot : Root, patch);
+        Color32 tip = Tint(tuft.clump ? ClumpTip : tuft.light ? LightTip : Tip, patch);
+        float length = (tuft.clump ? 1.6f : 0.6f) * tuft.size;
+        float width = (tuft.clump ? 0.13f : 0.11f) * tuft.size;
+        float spread = (tuft.clump ? 0.7f : 0.45f) * tuft.size;
+
+        for (int i = 0; i < tuft.blades; i++)
+        {
+            // -1 is the far left blade of the fan, +1 the far right one.
+            float fan = tuft.blades == 1 ? 0f : i / (float)(tuft.blades - 1) * 2f - 1f;
+            float a = Roll(tuft.column, tuft.row, tuft.salt, 10 + i * 3);
+            float b = Roll(tuft.column, tuft.row, tuft.salt, 11 + i * 3);
+            Vector2 start = new Vector2(tuft.x + fan * spread * 0.45f, tuft.z + (a - 0.5f) * 0.12f);
+            float tall = length * (1f - 0.4f * Mathf.Abs(fan)) * (0.75f + 0.5f * b);
+            float lean = fan * tall * (tuft.clump ? 0.95f : 0.65f) + (a - 0.5f) * tall * 0.3f;
+            // Every other clump blade is darker, so neighbours stay readable.
+            bool shaded = tuft.clump && i % 2 == 1;
+            Blade(data, start, lean, tall, width, root, shaded ? Color32.Lerp(root, tip, 0.45f) : tip);
+        }
+    }
+
+    // One tapering blade that bends further sideways towards its tip.
+    static void Blade(TileKnightMesh.Data data, Vector2 start, float lean, float tall, float width,
+                      Color32 root, Color32 tip)
+    {
+        const int parts = 4;
+        float y = TileKnightMesh.PaintThickness + 0.005f;
+        for (int i = 0; i < parts; i++)
+        {
+            float t0 = i / (float)parts, t1 = (i + 1) / (float)parts;
+            float x0 = start.x + lean * t0 * t0, x1 = start.x + lean * t1 * t1;
+            float z0 = start.y + tall * t0, z1 = start.y + tall * t1;
+            float w0 = width * 0.5f * (1f - t0 * t0), w1 = width * 0.5f * (1f - t1 * t1);
+            data.Quad(new Vector3(x0 - w0, y, z0), new Vector3(x1 - w1, y, z1),
+                      new Vector3(x1 + w1, y, z1), new Vector3(x0 + w0, y, z0), root);
+            Color32 low = Color32.Lerp(root, tip, t0), high = Color32.Lerp(root, tip, t1);
+            data.Recolour(low, high, high, low);
         }
     }
 
@@ -102,25 +130,5 @@ public static class TileKnightBlades
             (byte)Mathf.Min(255, colour.r * patch.r / middle.r),
             (byte)Mathf.Min(255, colour.g * patch.g / middle.g),
             (byte)Mathf.Min(255, colour.b * patch.b / middle.b), 255);
-    }
-
-    static void Add(TileKnightMesh.Data data, Tuft tuft)
-    {
-        int w = Sizes[tuft.shape, 0], h = Sizes[tuft.shape, 1];
-        float halfW = w * tuft.scale / 128f, halfH = h * tuft.scale / 128f;
-        float y = TileKnightMesh.PaintThickness + 0.005f;
-        data.Quad(new Vector3(tuft.x - halfW, y, tuft.z - halfH), new Vector3(tuft.x - halfW, y, tuft.z + halfH),
-                  new Vector3(tuft.x + halfW, y, tuft.z + halfH), new Vector3(tuft.x + halfW, y, tuft.z - halfH),
-                  tuft.colour);
-
-        float left = (tuft.shape % Columns) * Cell + 1, top = (tuft.shape / Columns) * Cell + 1;
-        float u0 = left / AtlasWidth, u1 = (left + w) / AtlasWidth;
-        float v0 = 1f - (top + h) / AtlasHeight, v1 = 1f - top / AtlasHeight;
-        if (tuft.flip) { float swap = u0; u0 = u1; u1 = swap; }
-        int first = data.Uvs.Count - 4;
-        data.Uvs[first] = new Vector2(u0, v0);
-        data.Uvs[first + 1] = new Vector2(u0, v1);
-        data.Uvs[first + 2] = new Vector2(u1, v1);
-        data.Uvs[first + 3] = new Vector2(u1, v0);
     }
 }

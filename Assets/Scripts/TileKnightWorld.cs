@@ -56,11 +56,7 @@ public sealed class TileKnightWorld : MonoBehaviour
             cameraObject.AddComponent<Camera>();
         }
         Shader bladeShader = Resources.Load<Shader>("TileBlades");
-        bladeMaterial = new Material(bladeShader)
-        {
-            hideFlags = HideFlags.HideAndDontSave,
-            mainTexture = Resources.Load<Texture2D>("grass_blades")
-        };
+        bladeMaterial = new Material(bladeShader) { hideFlags = HideFlags.HideAndDontSave };
         blades = CreatePart("Grass Blades", TileKnightBlades.Tufts());
         blades.GetComponent<MeshRenderer>().sharedMaterial = bladeMaterial;
         Apply();
