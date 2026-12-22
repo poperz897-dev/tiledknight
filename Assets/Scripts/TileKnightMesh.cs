@@ -9,15 +9,15 @@ using UnityEngine;
 /// </summary>
 public static class TileKnightMesh
 {
-    public const int Width = 20;
-    public const int Length = 20;
+    public const int Width = TileKnightSettings.Width;
+    public const int Length = TileKnightSettings.Length;
     public const int Layers = 2;
     public const float TileSize = 1f;
     public const float PaintThickness = 0.1f;
 
     // TiltedKnight's tile atlas (greyscale copy): 8 x 8 cells of 128 px, 4 px gutter.
     const int AtlasCells = 8, CellPx = 128, Gutter = 4, ArtPx = 120;
-    const int Seed = 7;
+    const int Seed = TileKnightSettings.Seed;
     static readonly int[] Plain = { 16, 17, 20, 5, 22, 24, 25, 10 };
     static readonly int[] Mossy = { 0, 1, 3, 4, 6, 7, 8, 9, 11, 12, 14, 15 };
     static readonly int[] Cracked = { 2, 19, 23, 27, 28, 13, 30, 31 };
@@ -28,8 +28,8 @@ public static class TileKnightMesh
     static readonly float[] WallShade = { 0.84f, 0.84f, 0.78f, 1f };
     const float PaintSideShade = 0.78f;
 
-    // Picked from the supplied colour swatch: #93A868.
-    public static readonly Color32 Green = new Color32(147, 168, 104, 255);
+    // Colour points per tile side; more gives smoother colour patches.
+    const int PaintSteps = 4;
 
     public sealed class Data
     {
@@ -37,6 +37,13 @@ public static class TileKnightMesh
         public readonly List<Color32> Colors = new List<Color32>();
         public readonly List<int> Triangles = new List<int>();
         public readonly List<Vector2> Uvs = new List<Vector2>();
+
+        // Gives the last quad its own colour at each corner.
+        public void Recolour(Color32 a, Color32 b, Color32 c, Color32 d)
+        {
+            int start = Colors.Count - 4;
+            Colors[start] = a; Colors[start + 1] = b; Colors[start + 2] = c; Colors[start + 3] = d;
+        }
 
         // Corners are given clockwise as seen from outside the block.
         public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color32 colour, int cell = -1, float bottomShade = 1f)
@@ -110,7 +117,7 @@ public static class TileKnightMesh
         return set[(int)(Hash(x, z, Seed + 23) * set.Length) % set.Length];
     }
 
-    static double ValueNoise(double x, double y, int seed)
+    public static double ValueNoise(double x, double y, int seed)
     {
         int x0 = (int)Math.Floor(x), y0 = (int)Math.Floor(y);
         double tx = x - x0, ty = y - y0;
@@ -122,7 +129,7 @@ public static class TileKnightMesh
         return ab + (c + (d - c) * tx - ab) * ty;
     }
 
-    static double Hash(int x, int y, int seed)
+    public static double Hash(int x, int y, int seed)
     {
         unchecked
         {
@@ -144,14 +151,63 @@ public static class TileKnightMesh
     public static Data Paint()
     {
         Data data = new Data();
-        Color32 side = Shade(Green, PaintSideShade);
-        for (int z = 0; z < Length; z++)
-        for (int x = 0; x < Width; x++)
+        List<Vector2> shade = TileKnightBlades.ClumpPositions();
+        int across = Width * PaintSteps, along = Length * PaintSteps;
+        float left = -(Width / 2) * TileSize, near = -(Length / 2) * TileSize;
+        float step = TileSize / PaintSteps, y = PaintThickness;
+
+        Color32[,] colour = new Color32[across + 1, along + 1];
+        for (int i = 0; i <= across; i++)
+        for (int j = 0; j <= along; j++)
+            colour[i, j] = PaintColour(left + i * step, near + j * step, shade);
+
+        for (int i = 0; i < across; i++)
+        for (int j = 0; j < along; j++)
         {
-            Top(data, x, z, PaintThickness, Green);
-            Sides(data, x, z, PaintThickness, 0f, side);
+            float x0 = left + i * step, x1 = x0 + step, z0 = near + j * step, z1 = z0 + step;
+            data.Quad(new Vector3(x0, y, z0), new Vector3(x0, y, z1),
+                      new Vector3(x1, y, z1), new Vector3(x1, y, z0), Color.white);
+            data.Recolour(colour[i, j], colour[i, j + 1], colour[i + 1, j + 1], colour[i + 1, j]);
+
+            // The 0.1 thick rim around the outside.
+            if (i == across - 1) Rim(data, x1, z0, x1, z1, colour[i + 1, j], colour[i + 1, j + 1]);
+            if (i == 0) Rim(data, x0, z1, x0, z0, colour[i, j + 1], colour[i, j]);
+            if (j == along - 1) Rim(data, x1, z1, x0, z1, colour[i + 1, j + 1], colour[i, j + 1]);
+            if (j == 0) Rim(data, x0, z0, x1, z0, colour[i, j], colour[i + 1, j]);
         }
         return data;
+    }
+
+    static void Rim(Data data, float ax, float az, float bx, float bz, Color32 a, Color32 b)
+    {
+        a = Shade(a, PaintSideShade);
+        b = Shade(b, PaintSideShade);
+        data.Quad(new Vector3(ax, PaintThickness, az), new Vector3(bx, PaintThickness, bz),
+                  new Vector3(bx, 0f, bz), new Vector3(ax, 0f, az), a);
+        data.Recolour(a, b, b, a);
+    }
+
+    // The colour drift alone, without the clump shading. Depends only on position.
+    public static Color32 PatchColour(float x, float z)
+    {
+        float size = TileKnightSettings.PatchSize;
+        double n = 0.7 * ValueNoise(x / size, z / size, Seed + 101)
+                 + 0.3 * ValueNoise(x / size * 2.6, z / size * 2.6, Seed + 102);
+        float t = Mathf.Clamp((float)(n - 0.5) * 3f, -1f, 1f);
+        Color32 target = t < 0f ? TileKnightSettings.DarkGreen : TileKnightSettings.LightGreen;
+        return Color32.Lerp(TileKnightSettings.Green, target, Mathf.Abs(t));
+    }
+
+    static Color32 PaintColour(float x, float z, List<Vector2> clumps)
+    {
+        float darkest = 0f, radius = TileKnightSettings.ShadeRadius;
+        foreach (Vector2 clump in clumps)
+        {
+            float dx = x - clump.x, dz = (z - clump.y) * 1.6f; // flatter than wide
+            float closeness = 1f - (dx * dx + dz * dz) / (radius * radius);
+            if (closeness > darkest) darkest = closeness;
+        }
+        return Shade(PatchColour(x, z), 1f - darkest * TileKnightSettings.ShadeStrength);
     }
 
     static void Top(Data data, int x, int z, float y, Color32 colour, int cell = -1)

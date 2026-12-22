@@ -32,4 +32,8 @@ A 20 x 20 tile map, two tiles deep, with a green paint layer on top.
 Under the paint are TiltedKnight's square stone tiles in greyscale. The paint itself has no outlines.
 The camera distance is chosen so the whole map fits the window.
 
-Values are in `Assets/Scripts/TileKnightMesh.cs`.
+## Making the map bigger
+
+Edit `Assets/Scripts/TileKnightSettings.cs`: raise `Width` and `Length`. The colour patches, shading and
+grass are worked out from position and `Seed`, so the existing 20 x 20 stays as it was.
+The same file holds the colours, patch size, shading and grass density.

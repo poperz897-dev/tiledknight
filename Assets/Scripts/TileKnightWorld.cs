@@ -84,6 +84,8 @@ public sealed class TileKnightWorld : MonoBehaviour
     GameObject CreatePart(string partName, TileKnightMesh.Data data)
     {
         Mesh mesh = new Mesh { name = partName, hideFlags = HideFlags.HideAndDontSave };
+        // Allows more than 65,535 points, needed for bigger maps.
+        mesh.indexFormat = IndexFormat.UInt32;
         mesh.SetVertices(data.Vertices);
         Color32[] colours = data.Colors.ToArray();
         // Keep the colours exact if the project is switched to Linear colour space.

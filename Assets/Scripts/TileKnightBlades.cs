@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Grass lying flat on the paint, using TiltedKnight's three kinds of blade art:
 /// small strokes, outlined sprigs and bushy clumps.
-/// Placement is a temporary even scatter; change Tufts() when the plan is decided.
+/// Placement is random but repeatable; see TileKnightSettings.
 /// </summary>
 public static class TileKnightBlades
 {
@@ -28,46 +28,80 @@ public static class TileKnightBlades
 
     public static TileKnightMesh.Data Tufts()
     {
-        System.Random random = new System.Random(7); // same layout every run
-        List<Tuft> tufts = new List<Tuft>();
-
-        // Tile width of one sprite pixel is scale / 64.
-        Scatter(tufts, random, 1.6f, 0.75f, () =>
+        List<Tuft> tufts = Clumps();
+        Scatter(tufts, TileKnightSettings.SmallSpacing, TileKnightSettings.SmallChance, 200, roll =>
         {
-            double kind = random.NextDouble();
-            if (kind < 0.25) return (12 + random.Next(11), 1.4f, AsDrawn);
-            return (random.Next(12), 1.5f, kind < 0.75 ? DarkStroke : LightStroke);
+            double kind = roll(0);
+            if (kind < 0.25) return (12 + (int)(roll(1) * 11) % 11, 1.4f, AsDrawn);
+            return ((int)(roll(1) * 12) % 12, 1.5f, kind < 0.75 ? DarkStroke : LightStroke);
         });
-        Scatter(tufts, random, 3.3f, 0.75f, () => (23 + random.Next(6), 1.1f, AsDrawn));
 
         // Far ones first, so nearer grass is drawn over them.
         tufts.Sort((a, b) => b.z.CompareTo(a.z));
         TileKnightMesh.Data data = new TileKnightMesh.Data();
-        foreach (Tuft tuft in tufts) Add(data, tuft);
+        foreach (Tuft tuft in tufts)
+        {
+            // Tint each tuft to match the colour patch it stands on.
+            Tuft tinted = tuft;
+            tinted.colour = Tint(tuft.colour, TileKnightMesh.PatchColour(tuft.x, tuft.z));
+            Add(data, tinted);
+        }
         return data;
     }
 
-    static void Scatter(List<Tuft> tufts, System.Random random, float spacing, float chance,
-                        System.Func<(int, float, Color32)> pick)
+    // Where the clumps stand; the paint is shaded under these spots.
+    public static List<Vector2> ClumpPositions()
+    {
+        List<Vector2> positions = new List<Vector2>();
+        foreach (Tuft tuft in Clumps()) positions.Add(new Vector2(tuft.x, tuft.z));
+        return positions;
+    }
+
+    static List<Tuft> Clumps()
+    {
+        List<Tuft> tufts = new List<Tuft>();
+        Scatter(tufts, TileKnightSettings.ClumpSpacing, TileKnightSettings.ClumpChance, 300,
+                roll => (23 + (int)(roll(1) * 6) % 6, 1.1f, AsDrawn));
+        return tufts;
+    }
+
+    // Every square of ground decides for itself, from its position and the seed,
+    // so a bigger map never reshuffles what was already there.
+    static void Scatter(List<Tuft> tufts, float spacing, float chance, int salt,
+                        System.Func<System.Func<int, double>, (int, float, Color32)> pick)
     {
         const float margin = 0.7f; // keeps grass from hanging over the edge
-        float width = TileKnightMesh.Width - 2 * margin, length = TileKnightMesh.Length - 2 * margin;
-        int across = Mathf.RoundToInt(width / spacing), along = Mathf.RoundToInt(length / spacing);
+        float minX = -(TileKnightMesh.Width / 2) + margin, maxX = minX + TileKnightMesh.Width - 2 * margin;
+        float minZ = -(TileKnightMesh.Length / 2) + margin, maxZ = minZ + TileKnightMesh.Length - 2 * margin;
 
-        for (int j = 0; j < along; j++)
-        for (int i = 0; i < across; i++)
+        for (int j = Mathf.FloorToInt(minZ / spacing); j <= Mathf.FloorToInt(maxZ / spacing); j++)
+        for (int i = Mathf.FloorToInt(minX / spacing); i <= Mathf.FloorToInt(maxX / spacing); i++)
         {
-            float x = -width / 2f + (i + (float)random.NextDouble()) * width / across;
-            float z = -length / 2f + (j + (float)random.NextDouble()) * length / along;
-            if (random.NextDouble() > chance) continue;
-            (int shape, float scale, Color32 colour) = pick();
+            int column = i, row = j;
+            System.Func<int, double> roll = n =>
+                TileKnightMesh.Hash(column, row, TileKnightSettings.Seed + salt + n);
+
+            float x = (i + (float)roll(2)) * spacing;
+            float z = (j + (float)roll(3)) * spacing;
+            if (roll(4) > chance || x < minX || x > maxX || z < minZ || z > maxZ) continue;
+
+            (int shape, float scale, Color32 colour) = pick(roll);
             tufts.Add(new Tuft
             {
                 x = x, z = z, shape = shape, colour = colour,
-                scale = scale * (0.85f + 0.3f * (float)random.NextDouble()),
-                flip = random.Next(2) == 0
+                scale = scale * (0.85f + 0.3f * (float)roll(5)),
+                flip = roll(6) < 0.5
             });
         }
+    }
+
+    static Color32 Tint(Color32 colour, Color32 patch)
+    {
+        Color32 middle = TileKnightSettings.Green;
+        return new Color32(
+            (byte)Mathf.Min(255, colour.r * patch.r / middle.r),
+            (byte)Mathf.Min(255, colour.g * patch.g / middle.g),
+            (byte)Mathf.Min(255, colour.b * patch.b / middle.b), 255);
     }
 
     static void Add(TileKnightMesh.Data data, Tuft tuft)
