@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -14,9 +15,13 @@ public static class TileKnightMesh
     public const float TileSize = 1f;
     public const float PaintThickness = 0.1f;
 
-    // Uncoloured tiles: neutral greys only.
-    const float TileTop = 0.80f;
-    const float TileSide = 0.66f;
+    // TiltedKnight's tile atlas (greyscale copy): 8 x 8 cells of 128 px, 4 px gutter.
+    const int AtlasCells = 8, CellPx = 128, Gutter = 4, ArtPx = 120;
+    const int Seed = 7;
+    static readonly int[] Plain = { 16, 17, 20, 5, 22, 24, 25, 10 };
+    static readonly int[] Mossy = { 0, 1, 3, 4, 6, 7, 8, 9, 11, 12, 14, 15 };
+    static readonly int[] Cracked = { 2, 19, 23, 27, 28, 13, 30, 31 };
+    const int RubbleFirst = 32, RimA = 36, RimB = 37;
     // Second layer is a little darker (brightness of TiltedKnight's depth tint).
     static readonly float[] LayerShade = { 1f, 0.88f };
     // TiltedKnight's wall shading, in the order east, west, north, south.
@@ -31,13 +36,22 @@ public static class TileKnightMesh
         public readonly List<Vector3> Vertices = new List<Vector3>();
         public readonly List<Color32> Colors = new List<Color32>();
         public readonly List<int> Triangles = new List<int>();
+        public readonly List<Vector2> Uvs = new List<Vector2>();
 
         // Corners are given clockwise as seen from outside the block.
-        public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color32 colour)
+        public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color32 colour, int cell = -1, float bottomShade = 1f)
         {
+            // cell -1 means plain colour (the paint).
+            if (cell < 0) for (int i = 0; i < 4; i++) Uvs.Add(Vector2.zero);
+            else
+            {
+                Uvs.Add(AtlasUv(cell, 0, 0)); Uvs.Add(AtlasUv(cell, 0, 1));
+                Uvs.Add(AtlasUv(cell, 1, 1)); Uvs.Add(AtlasUv(cell, 1, 0));
+            }
             int start = Vertices.Count;
             Vertices.Add(a); Vertices.Add(b); Vertices.Add(c); Vertices.Add(d);
-            for (int i = 0; i < 4; i++) Colors.Add(colour);
+            for (int i = 0; i < 4; i++)
+                Colors.Add(i == 0 || i == 3 ? Shade(colour, bottomShade) : colour);
             Triangles.Add(start); Triangles.Add(start + 1); Triangles.Add(start + 2);
             Triangles.Add(start); Triangles.Add(start + 2); Triangles.Add(start + 3);
         }
@@ -49,14 +63,82 @@ public static class TileKnightMesh
         for (int z = 0; z < Length; z++)
         for (int x = 0; x < Width; x++)
         {
-            Top(data, x, z, 0f, Grey(TileTop));
+            int gx = x - Width / 2, gz = z - Length / 2;
+            Top(data, x, z, 0f, Grey(1f), FloorCell(gx, gz));
             for (int layer = 0; layer < Layers; layer++)
-            {
-                float top = -layer * TileSize;
-                Sides(data, x, z, top, top - TileSize, Grey(TileSide * LayerShade[layer]));
-            }
+                Walls(data, x, z, layer);
         }
         return data;
+    }
+
+    // The walls you see around the edge: rim art on the top layer, rubble below.
+    static void Walls(Data data, int x, int z, int layer)
+    {
+        int gx = x - Width / 2, gz = z - Length / 2;
+        float x0 = gx * TileSize, x1 = x0 + TileSize;
+        float z0 = gz * TileSize, z1 = z0 + TileSize;
+        float top = -layer * TileSize, bottom = top - TileSize;
+
+        for (int side = 0; side < 4; side++)
+        {
+            bool edge = side == 0 ? x == Width - 1 : side == 1 ? x == 0
+                      : side == 2 ? z == Length - 1 : z == 0;
+            if (!edge) continue;
+
+            Vector2 left = side == 0 ? new Vector2(x1, z0) : side == 1 ? new Vector2(x0, z1)
+                         : side == 2 ? new Vector2(x1, z1) : new Vector2(x0, z0);
+            Vector2 right = side == 0 ? new Vector2(x1, z1) : side == 1 ? new Vector2(x0, z0)
+                          : side == 2 ? new Vector2(x0, z1) : new Vector2(x1, z0);
+
+            int cell = layer > 0
+                ? RubbleFirst + (int)(Hash(gx * 31 + side, gz * 17 + layer, Seed + 24) * 4) % 4
+                : (((side < 2 ? gz : gx) & 1) == 0 ? RimA : RimB);
+
+            // Order: bottom-left, top-left, top-right, bottom-right (matches the texture).
+            data.Quad(new Vector3(left.x, bottom, left.y), new Vector3(left.x, top, left.y),
+                      new Vector3(right.x, top, right.y), new Vector3(right.x, bottom, right.y),
+                      Grey(LayerShade[layer] * WallShade[side]), cell, 0.8f);
+        }
+    }
+
+    static int FloorCell(int x, int z)
+    {
+        double t = Math.Max(0.0, Math.Min(1.0, (ValueNoise(x * 0.11, z * 0.11, Seed + 30) - 0.45) / 0.25));
+        double moss = 0.04 + 0.56 * t * t * (3 - 2 * t);
+        int[] set = Hash(x, z, Seed + 21) < moss ? Mossy
+                  : Hash(x, z, Seed + 22) < 0.16 ? Cracked : Plain;
+        return set[(int)(Hash(x, z, Seed + 23) * set.Length) % set.Length];
+    }
+
+    static double ValueNoise(double x, double y, int seed)
+    {
+        int x0 = (int)Math.Floor(x), y0 = (int)Math.Floor(y);
+        double tx = x - x0, ty = y - y0;
+        tx = tx * tx * (3 - 2 * tx);
+        ty = ty * ty * (3 - 2 * ty);
+        double a = Hash(x0, y0, seed), b = Hash(x0 + 1, y0, seed);
+        double c = Hash(x0, y0 + 1, seed), d = Hash(x0 + 1, y0 + 1, seed);
+        double ab = a + (b - a) * tx;
+        return ab + (c + (d - c) * tx - ab) * ty;
+    }
+
+    static double Hash(int x, int y, int seed)
+    {
+        unchecked
+        {
+            uint h = (uint)x * 374761393u + (uint)y * 668265263u + (uint)seed * 2246822519u;
+            h = (h ^ (h >> 13)) * 1274126177u;
+            h ^= h >> 16;
+            return h / 4294967295.0;
+        }
+    }
+
+    static Vector2 AtlasUv(int cell, float u, float v)
+    {
+        int column = cell % AtlasCells, row = cell / AtlasCells;
+        return new Vector2(
+            (column * CellPx + Gutter + u * ArtPx) / (AtlasCells * CellPx),
+            ((AtlasCells - 1 - row) * CellPx + Gutter + v * ArtPx) / (AtlasCells * CellPx));
     }
 
     public static Data Paint()
@@ -72,12 +154,12 @@ public static class TileKnightMesh
         return data;
     }
 
-    static void Top(Data data, int x, int z, float y, Color32 colour)
+    static void Top(Data data, int x, int z, float y, Color32 colour, int cell = -1)
     {
         float x0 = (x - Width / 2) * TileSize, x1 = x0 + TileSize;
         float z0 = (z - Length / 2) * TileSize, z1 = z0 + TileSize;
         data.Quad(new Vector3(x0, y, z0), new Vector3(x0, y, z1),
-                  new Vector3(x1, y, z1), new Vector3(x1, y, z0), colour);
+                  new Vector3(x1, y, z1), new Vector3(x1, y, z0), colour, cell);
     }
 
     // Only the faces on the outside of the map exist; inner faces are never visible.

@@ -28,7 +28,7 @@ A 20 x 20 tile map, two tiles deep, with a green paint layer on top.
 | Top layer with paint | 1.1 |
 | Camera | 44 degree pitch, 22 degree field of view (as TiltedKnight) |
 
-Tiles are uncoloured greys with no outlines, so with the paint off the top reads as one smooth surface.
+Under the paint are TiltedKnight's square stone tiles in greyscale. The paint itself has no outlines.
 The camera distance is chosen so the whole map fits the window.
 
 Values are in `Assets/Scripts/TileKnightMesh.cs`.

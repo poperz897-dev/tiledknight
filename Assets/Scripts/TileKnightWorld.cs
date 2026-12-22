@@ -18,7 +18,7 @@ public sealed class TileKnightWorld : MonoBehaviour
     bool menuOpen = true;
     float zoom = 1f;
     GameObject tiles, paint;
-    Material material;
+    Material material, tileMaterial;
 
     // Press Play in any scene, even an empty one, and the map is there.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -41,8 +41,13 @@ public sealed class TileKnightWorld : MonoBehaviour
             return;
         }
         material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
+        Texture2D atlas = Resources.Load<Texture2D>("tile_atlas");
+        tileMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave, mainTexture = atlas };
+        // Smooth the edges of the map.
+        QualitySettings.antiAliasing = 8;
         tiles = CreatePart("Tiles", TileKnightMesh.Tiles());
         paint = CreatePart("Green Paint", TileKnightMesh.Paint());
+        tiles.GetComponent<MeshRenderer>().sharedMaterial = tileMaterial;
 
         if (Camera.main == null && Application.isPlaying)
         {
@@ -58,6 +63,7 @@ public sealed class TileKnightWorld : MonoBehaviour
         DestroyPart(tiles);
         DestroyPart(paint);
         if (material != null) Remove(material);
+        if (tileMaterial != null) Remove(tileMaterial);
     }
 
     void LateUpdate()
@@ -74,6 +80,7 @@ public sealed class TileKnightWorld : MonoBehaviour
         if (QualitySettings.activeColorSpace == ColorSpace.Linear)
             for (int i = 0; i < colours.Length; i++) colours[i] = ((Color)colours[i]).linear;
         mesh.colors32 = colours;
+        mesh.SetUVs(0, data.Uvs);
         mesh.SetTriangles(data.Triangles, 0);
         mesh.RecalculateBounds();
 
@@ -113,6 +120,7 @@ public sealed class TileKnightWorld : MonoBehaviour
         view.nearClipPlane = 0.1f;
         view.farClipPlane = 500f;
         view.allowHDR = false;
+        view.allowMSAA = true;
 
         Quaternion rotation = Quaternion.Euler(straightDown ? 90f : TiltedPitch, 0f, 0f);
         view.transform.rotation = rotation;
