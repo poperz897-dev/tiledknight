@@ -17,6 +17,9 @@ public sealed class TileKnightWorld : MonoBehaviour
 
     bool menuOpen = true;
     float zoom = 1f;
+    // Tiles the camera frames at zoom 1. Drag or use WASD to see the rest of the map.
+    const float ViewTiles = 20f;
+    Vector3 focus;
     GameObject tiles, paint, blades;
     Material material, tileMaterial, bladeMaterial;
 
@@ -138,7 +141,7 @@ public sealed class TileKnightWorld : MonoBehaviour
 
         Quaternion rotation = Quaternion.Euler(straightDown ? 90f : TiltedPitch, 0f, 0f);
         view.transform.rotation = rotation;
-        view.transform.position = rotation * Vector3.back * (FitDistance(rotation, view.aspect) * zoom);
+        view.transform.position = focus + rotation * Vector3.back * (FitDistance(rotation, view.aspect) * zoom);
     }
 
     // Smallest distance at which every corner of the map is on screen.
@@ -146,8 +149,8 @@ public sealed class TileKnightWorld : MonoBehaviour
     {
         float tan = Mathf.Tan(FieldOfView * 0.5f * Mathf.Deg2Rad);
         Vector3 up = rotation * Vector3.up, forward = rotation * Vector3.forward;
-        float halfX = TileKnightMesh.Width * TileKnightMesh.TileSize * 0.5f;
-        float halfZ = TileKnightMesh.Length * TileKnightMesh.TileSize * 0.5f;
+        float halfX = Mathf.Min(ViewTiles, TileKnightMesh.Width) * TileKnightMesh.TileSize * 0.5f;
+        float halfZ = Mathf.Min(ViewTiles, TileKnightMesh.Length) * TileKnightMesh.TileSize * 0.5f;
         float distance = 0f;
 
         for (int i = 0; i < 8; i++)
@@ -164,6 +167,14 @@ public sealed class TileKnightWorld : MonoBehaviour
         return distance * 1.06f;
     }
 
+    // Moves the view over the map, stopping at its edges.
+    void Pan(float x, float z)
+    {
+        float halfX = TileKnightMesh.Width * 0.5f, halfZ = TileKnightMesh.Length * 0.5f;
+        focus.x = Mathf.Clamp(focus.x + x, -halfX, halfX);
+        focus.z = Mathf.Clamp(focus.z + z, -halfZ, halfZ);
+    }
+
     void OnGUI()
     {
         Event e = Event.current;
@@ -174,10 +185,20 @@ public sealed class TileKnightWorld : MonoBehaviour
                 if (e.keyCode == KeyCode.Tab) { menuOpen = !menuOpen; e.Use(); }
                 else if (e.keyCode == KeyCode.P) { showPaint = !showPaint; e.Use(); }
                 else if (e.keyCode == KeyCode.T) { straightDown = !straightDown; e.Use(); }
+                else if (e.keyCode == KeyCode.W) { Pan(0f, zoom); e.Use(); }
+                else if (e.keyCode == KeyCode.S) { Pan(0f, -zoom); e.Use(); }
+                else if (e.keyCode == KeyCode.A) { Pan(-zoom, 0f); e.Use(); }
+                else if (e.keyCode == KeyCode.D) { Pan(zoom, 0f); e.Use(); }
+            }
+            else if (e.type == EventType.MouseDrag)
+            {
+                float perPixel = ViewTiles * zoom * 1.3f / Screen.width;
+                Pan(-e.delta.x * perPixel, e.delta.y * perPixel);
+                e.Use();
             }
             else if (e.type == EventType.ScrollWheel)
             {
-                zoom = Mathf.Clamp(zoom * (1f + e.delta.y * 0.03f), 0.05f, 2f);
+                zoom = Mathf.Clamp(zoom * (1f + e.delta.y * 0.03f), 0.25f, 6f);
                 e.Use();
             }
         }
@@ -195,8 +216,8 @@ public sealed class TileKnightWorld : MonoBehaviour
         GUILayout.Label("Menu (Tab)");
         showPaint = GUILayout.Toggle(showPaint, " Green paint (P)");
         straightDown = GUILayout.Toggle(straightDown, " Straight top-down (T)");
-        GUILayout.Label("Mouse wheel: zoom");
-        if (GUILayout.Button("Reset view")) { zoom = 1f; straightDown = false; }
+        GUILayout.Label("Wheel: zoom, drag/WASD: move");
+        if (GUILayout.Button("Reset view")) { zoom = 1f; straightDown = false; focus = Vector3.zero; }
         if (GUILayout.Button("Hide menu")) menuOpen = false;
         GUILayout.EndArea();
     }
