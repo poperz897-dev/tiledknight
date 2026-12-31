@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -14,6 +15,8 @@ public sealed class TileKnightWorld : MonoBehaviour
 
     public bool showPaint = true;
     public bool straightDown = false;
+    public bool showPlants = true;
+    public bool showCharacter = false;
 
     bool menuOpen = true;
     float zoom = 1f;
@@ -22,6 +25,10 @@ public sealed class TileKnightWorld : MonoBehaviour
     Vector3 focus;
     GameObject tiles, paint, blades;
     Material material, tileMaterial, bladeMaterial;
+    GameObject plants, clumps, character, characterShadow;
+    Material paintMaterial, plantMaterial, clumpMaterial, characterMaterial;
+    List<TileKnightPlants.Spot> plan;
+    bool builtStraightDown;
 
     // Press Play in any scene, even an empty one, and the map is there.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -51,6 +58,8 @@ public sealed class TileKnightWorld : MonoBehaviour
         tiles = CreatePart("Tiles", TileKnightMesh.Tiles());
         paint = CreatePart("Green Paint", TileKnightMesh.Paint());
         tiles.GetComponent<MeshRenderer>().sharedMaterial = tileMaterial;
+        paintMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave, mainTexture = Resources.Load<Texture2D>("floor_paint") };
+        paint.GetComponent<MeshRenderer>().sharedMaterial = paintMaterial;
 
         if (Camera.main == null && Application.isPlaying)
         {
@@ -66,7 +75,41 @@ public sealed class TileKnightWorld : MonoBehaviour
             blades = CreatePart("Grass", TileKnightGrass.Mesh());
             blades.GetComponent<MeshRenderer>().sharedMaterial = bladeMaterial;
         }
+        BuildPlants();
         Apply();
+    }
+
+    void BuildPlants()
+    {
+        if (!TileKnightSettings.PlacePlants) return;
+        Shader shader = Resources.Load<Shader>("TileBlades");
+        Texture2D atlas = Resources.Load<Texture2D>("floor_atlas");
+        // Draw order: flat plants, then the character's shadow, clumps, character.
+        plantMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave, mainTexture = atlas, renderQueue = 3000 };
+        clumpMaterial = new Material(Resources.Load<Shader>("TileSway")) { hideFlags = HideFlags.HideAndDontSave, mainTexture = atlas, renderQueue = 3002 };
+        clumpMaterial.SetFloat("_Sway", TileKnightSettings.WindSway);
+        characterMaterial = new Material(shader) { hideFlags = HideFlags.HideAndDontSave, mainTexture = Resources.Load<Texture2D>("creature_berry_brute"), renderQueue = 3003 };
+        TextAsset busy = Resources.Load<TextAsset>("floor_busy");
+        TileKnightPlants.Busy = busy != null ? busy.bytes : null;
+        plan = TileKnightPlants.Plan();
+        plants = CreatePart("Plants", TileKnightPlants.Flat(plan));
+        plants.GetComponent<MeshRenderer>().sharedMaterial = plantMaterial;
+        characterShadow = CreatePart("Character Shadow", TileKnightPlants.CharacterShadow());
+        characterShadow.GetComponent<MeshRenderer>().sharedMaterial = plantMaterial;
+        BuildStanding();
+    }
+
+    // Standing sprites face the camera, so they are rebuilt when the view changes.
+    void BuildStanding()
+    {
+        DestroyPart(clumps);
+        DestroyPart(character);
+        Vector3 up = Quaternion.Euler(straightDown ? 90f : TiltedPitch, 0f, 0f) * Vector3.up;
+        clumps = CreatePart("Clumps", TileKnightPlants.Standing(plan, up));
+        clumps.GetComponent<MeshRenderer>().sharedMaterial = clumpMaterial;
+        character = CreatePart("Raspberry", TileKnightPlants.Character(up));
+        character.GetComponent<MeshRenderer>().sharedMaterial = characterMaterial;
+        builtStraightDown = straightDown;
     }
 
     void OnDisable()
@@ -74,6 +117,12 @@ public sealed class TileKnightWorld : MonoBehaviour
         DestroyPart(tiles);
         DestroyPart(paint);
         DestroyPart(blades);
+        DestroyPart(plants);
+        DestroyPart(clumps);
+        DestroyPart(character);
+        DestroyPart(characterShadow);
+        foreach (Material m in new[] { paintMaterial, plantMaterial, clumpMaterial, characterMaterial })
+            if (m != null) Remove(m);
         if (bladeMaterial != null) Remove(bladeMaterial);
         if (material != null) Remove(material);
         if (tileMaterial != null) Remove(tileMaterial);
@@ -127,6 +176,14 @@ public sealed class TileKnightWorld : MonoBehaviour
         if (paint != null) paint.SetActive(showPaint);
         // The grass is part of the paint.
         if (blades != null) blades.SetActive(showPaint);
+        if (plan != null)
+        {
+            if (builtStraightDown != straightDown) BuildStanding();
+            plants.SetActive(showPaint && showPlants);
+            clumps.SetActive(showPaint && showPlants);
+            character.SetActive(showCharacter);
+            characterShadow.SetActive(showCharacter);
+        }
 
         Camera view = Camera.main;
         if (view == null) return;
@@ -185,6 +242,8 @@ public sealed class TileKnightWorld : MonoBehaviour
                 if (e.keyCode == KeyCode.Tab) { menuOpen = !menuOpen; e.Use(); }
                 else if (e.keyCode == KeyCode.P) { showPaint = !showPaint; e.Use(); }
                 else if (e.keyCode == KeyCode.T) { straightDown = !straightDown; e.Use(); }
+                else if (e.keyCode == KeyCode.G) { showPlants = !showPlants; e.Use(); }
+                else if (e.keyCode == KeyCode.R) { showCharacter = !showCharacter; e.Use(); }
                 else if (e.keyCode == KeyCode.W) { Pan(0f, zoom); e.Use(); }
                 else if (e.keyCode == KeyCode.S) { Pan(0f, -zoom); e.Use(); }
                 else if (e.keyCode == KeyCode.A) { Pan(-zoom, 0f); e.Use(); }
@@ -212,10 +271,12 @@ public sealed class TileKnightWorld : MonoBehaviour
             return;
         }
 
-        GUILayout.BeginArea(new Rect(10, 10, 210, 170), GUI.skin.box);
+        GUILayout.BeginArea(new Rect(10, 10, 210, 215), GUI.skin.box);
         GUILayout.Label("Menu (Tab)");
         showPaint = GUILayout.Toggle(showPaint, " Green paint (P)");
         straightDown = GUILayout.Toggle(straightDown, " Straight top-down (T)");
+        showPlants = GUILayout.Toggle(showPlants, " Plants (G)");
+        showCharacter = GUILayout.Toggle(showCharacter, " Raspberry (R)");
         GUILayout.Label("Wheel: zoom, drag/WASD: move");
         if (GUILayout.Button("Reset view")) { zoom = 1f; straightDown = false; focus = Vector3.zero; }
         if (GUILayout.Button("Hide menu")) menuOpen = false;

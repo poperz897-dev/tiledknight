@@ -12,14 +12,26 @@ public static class TileKnightSettings
     public const int Length = 100;
     public const int Seed = 7;
 
-    // Paint colour: the middle shade, and the two it drifts towards.
-    public static readonly Color32 Green = new Color32(147, 168, 104, 255);       // #93A868
-    public static readonly Color32 DarkGreen = new Color32(125, 150, 87, 255);
-    public static readonly Color32 LightGreen = new Color32(162, 176, 98, 255);
-    public const float PatchSize = 4.5f;        // tiles across one colour patch
+    // The floor, grass included, is painted in Resources/floor_paint.jpg.
+    public const int FloorTiles = 100;          // tiles covered by the painting; bigger maps repeat it
+    public const float WindSway = 0.05f;        // how far clump tips move, in tiles; 0 = still
 
+    // Plants, as amounts per 100 tiles. Raise or lower these to fill or empty the floor.
+    public static readonly bool PlacePlants = true;
+    // Extra grass sprites on top of the painted grass. 0 = none.
+    public const float LightTufts = 0f;
+    public const float MediumTufts = 0f;
+    public const float DarkTufts = 0f;          // shaded ground only
+    public const float Sprigs = 0f;
+    public const float CloverGroups = 1.2f;
+    public const float Blossoms = 1.2f;
+    public const float Clumps = 1f;
+    public const float DarkNeedsShade = 0.45f;  // 0 = anywhere, 1 = only the deepest shade
+    public const float TuftScale = 1.25f;       // size of the small grass
+    public const float SpawnClear = 3.5f;       // tiles kept open around the start
+    public const float PlantGap = 0.1f;
 
-    // Grass sprites. OFF: nothing is placed until you turn this on.
+    // The older grass system (TileKnightGrass). Left off: the plants above replace it.
     public const bool PlaceGrass = false;
     public const int MaxGrass = 2500;           // hard limit on sprites
     public const float MaxGrassCover = 0.18f;   // hard limit on area used (0 to 1)

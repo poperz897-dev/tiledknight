@@ -45,6 +45,13 @@ public static class TileKnightMesh
             Colors[start] = a; Colors[start + 1] = b; Colors[start + 2] = c; Colors[start + 3] = d;
         }
 
+        // Gives the last quad its own texture position at each corner.
+        public void SetUv(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+        {
+            int start = Uvs.Count - 4;
+            Uvs[start] = a; Uvs[start + 1] = b; Uvs[start + 2] = c; Uvs[start + 3] = d;
+        }
+
         // Corners are given clockwise as seen from outside the block.
         public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color32 colour, int cell = -1, float bottomShade = 1f)
         {
@@ -148,42 +155,55 @@ public static class TileKnightMesh
             ((AtlasCells - 1 - row) * CellPx + Gutter + v * ArtPx) / (AtlasCells * CellPx));
     }
 
-    // The colour drift alone, without the clump shading. Depends only on position.
+    // 0 = open ground, 1 = shaded ground. Irregular patches plus the rim of the map.
+    public static float Shade01(float x, float z)
+    {
+        double n = 0.75 * ValueNoise(x / 5.0, z / 5.0, Seed + 130) + 0.25 * ValueNoise(x / 1.8, z / 1.8, Seed + 131);
+        float patch = Smooth((float)((n - 0.53) / 0.18));
+        float rim = Mathf.Min(Width / 2f - Mathf.Abs(x), Length / 2f - Mathf.Abs(z));
+        return Mathf.Max(patch, Smooth((3f - rim) / 3f));
+    }
+
+    static float Smooth(float t)
+    {
+        t = Mathf.Clamp(t, 0f, 1f);
+        return t * t * (3f - 2f * t);
+    }
+
+    // The painted floor texture carries all the colour, so the mesh itself is white.
     public static Color32 PatchColour(float x, float z)
     {
-        float size = TileKnightSettings.PatchSize;
-        double n = 0.7 * ValueNoise(x / size, z / size, Seed + 101)
-                 + 0.3 * ValueNoise(x / size * 2.6, z / size * 2.6, Seed + 102);
-        float t = Mathf.Clamp((float)(n - 0.5) * 3f, -1f, 1f);
-        Color32 target = t < 0f ? TileKnightSettings.DarkGreen : TileKnightSettings.LightGreen;
-        return Color32.Lerp(TileKnightSettings.Green, target, Mathf.Abs(t));
+        return new Color32(255, 255, 255, 255);
+    }
+
+    // Where a point of the map falls on the painting. It repeats every FloorTiles tiles.
+    static Vector2 MapUv(float x, float z)
+    {
+        float size = TileKnightSettings.FloorTiles;
+        return new Vector2((x + Width / 2) / size, (z + Length / 2) / size);
     }
 
     public static Data Paint()
     {
         Data data = new Data();
-        int across = Width * PaintSteps, along = Length * PaintSteps;
-        float left = -(Width / 2) * TileSize, near = -(Length / 2) * TileSize;
-        float step = TileSize / PaintSteps, y = PaintThickness;
-
-        Color32[,] colour = new Color32[across + 1, along + 1];
-        for (int i = 0; i <= across; i++)
-        for (int j = 0; j <= along; j++)
-            colour[i, j] = PatchColour(left + i * step, near + j * step);
-
-        for (int i = 0; i < across; i++)
-        for (int j = 0; j < along; j++)
+        // The painting carries all the colour, so large quads are enough, even on a 400 map.
+        const int chunk = 10;
+        float left = -(Width / 2) * TileSize, near = -(Length / 2) * TileSize, y = PaintThickness;
+        Color32 white = PatchColour(0f, 0f);
+        for (int i = 0; i < Width; i += chunk)
+        for (int j = 0; j < Length; j += chunk)
         {
-            float x0 = left + i * step, x1 = x0 + step, z0 = near + j * step, z1 = z0 + step;
+            float x0 = left + i * TileSize, x1 = left + Mathf.Min(i + chunk, Width) * TileSize;
+            float z0 = near + j * TileSize, z1 = near + Mathf.Min(j + chunk, Length) * TileSize;
             data.Quad(new Vector3(x0, y, z0), new Vector3(x0, y, z1),
                       new Vector3(x1, y, z1), new Vector3(x1, y, z0), Color.white);
-            data.Recolour(colour[i, j], colour[i, j + 1], colour[i + 1, j + 1], colour[i + 1, j]);
+            data.SetUv(MapUv(x0, z0), MapUv(x0, z1), MapUv(x1, z1), MapUv(x1, z0));
 
             // The 0.1 thick rim around the outside.
-            if (i == across - 1) Rim(data, x1, z0, x1, z1, colour[i + 1, j], colour[i + 1, j + 1]);
-            if (i == 0) Rim(data, x0, z1, x0, z0, colour[i, j + 1], colour[i, j]);
-            if (j == along - 1) Rim(data, x1, z1, x0, z1, colour[i + 1, j + 1], colour[i, j + 1]);
-            if (j == 0) Rim(data, x0, z0, x1, z0, colour[i, j], colour[i + 1, j]);
+            if (i + chunk >= Width) Rim(data, x1, z0, x1, z1, white, white);
+            if (i == 0) Rim(data, x0, z1, x0, z0, white, white);
+            if (j + chunk >= Length) Rim(data, x1, z1, x0, z1, white, white);
+            if (j == 0) Rim(data, x0, z0, x1, z0, white, white);
         }
         return data;
     }
